@@ -19,7 +19,7 @@ const CONFIG = {
 
 const TABS = {
   OVERRIDES: 'Overrides', DAYS_OFF: 'Days off', CALENDARS: 'Calendars', AUTO: 'Auto days off', SHARED: 'Shared calendar', FINDER: 'Feed finder', ALIASES: 'Aliases', UNMATCHED: 'Unmatched',
-  HISTORY: 'History', DISTRICTS: 'Districts', RECORD: 'Daily record', PASTE: 'Paste list', REPORTS: 'Other reports', GEO: '_Boundaries', STATE: '_State'
+  HISTORY: 'History', DISTRICTS: 'Districts', RECORD: 'Daily record', PASTE: 'Paste list', REPORTS: 'Other reports', CONFLICTS: 'Calendar check', GEO: '_Boundaries', STATE: '_State'
 };
 
 const RECORD_HEADERS = ['Date', 'District ID', 'District', 'Status', 'Details', 'Source', 'How it changed', 'Also listed'];
@@ -288,6 +288,7 @@ function setup() {
       return [index.info[findDistrict(name, index)] || name, CAL_SITE + p + '/', '', ''];
     }));
   }
+  tab_(TABS.CONFLICTS, ['Date', 'District', 'Calendar says', 'Station says', 'Station', 'First seen']);
   tab_(TABS.UNMATCHED, ['Listed name', 'Status text', 'Last seen']);
   tab_(TABS.HISTORY, ['Logged at', 'District ID', 'District', 'Status', 'Status text', 'For date', 'Source']);
   repairIds_();
@@ -379,6 +380,7 @@ function refreshClosings() {
     writeBlob_(TABS.STATE, JSON.stringify(state));
     mark('save');
     checkDaysOff_(index);
+    try { checkCalendars_(alerts, index, today, now); } catch (e) { console.log('Calendar check: ' + e.message); }
     mark('check days off');
     CacheService.getScriptCache().remove('status');
     getStatus(); // have the answer ready for the next visitor
@@ -1194,6 +1196,30 @@ function applyDaysOff(state, rows, index, today) {
   live.filter(x => x[1].all).forEach(x => Object.keys(index.info).forEach(id => add(id, x[0], x[1])));
   live.forEach(x => x[1].ids.forEach(id => add(id, x[0], x[1]))); // a district's own row wins over "All districts"
   return out;
+}
+
+/**
+ * A closing on a day the calendar calls a day off usually means the calendar is wrong. That's how White Bear Lake's
+ * December 23 closing was hidden. The map keeps showing the day off, and the district goes on the Calendar check tab.
+ */
+function findConflicts(alerts, off, over, index, day) {
+  const view = dayView(alerts, day), planned = applyDaysOff(view, off, index, day), done = {};
+  over.forEach(r => { if (dayKey_(r[3]) === day) done[findDistrict(r[0], index)] = true; });
+  return Object.keys(view.districts).filter(id => !done[id] && planned.districts[id].status === 'planned' &&
+    ['closed', 'elearning', 'late', 'early'].indexOf(view.districts[id].status) >= 0)
+    .map(id => ({ name: index.info[id], calendar: planned.districts[id].text, notice: view.districts[id].text, source: view.districts[id].source }));
+}
+function checkCalendars_(alerts, index, today, now) {
+  tab_(TABS.CONFLICTS, ['Date', 'District', 'Calendar says', 'Station says', 'Station', 'First seen']);
+  alerts = alerts.concat(readReports(readRows_(TABS.REPORTS), index));
+  if (!alerts.some(a => a.id)) return;
+  const off = daysOffRows_(), over = readRows_(TABS.OVERRIDES), rows = [], seen = {};
+  readRows_(TABS.CONFLICTS).forEach(r => { seen[dayKey_(r[0]) + r[1]] = true; });
+  alerts.reduce((d, a) => d.concat(a.days), []).filter((d, i, all) => d >= today && all.indexOf(d) === i).forEach(d =>
+    findConflicts(alerts, off, over, index, d).forEach(c => {
+      if (!seen[d + c.name]) rows.push([d, c.name, safe_(String(c.calendar)), safe_(String(c.notice)), c.source || CONFIG.FEED_NAME, now]);
+    }));
+  append_(TABS.CONFLICTS, rows);
 }
 
 function applyOverrides(state, rows, index, today) {

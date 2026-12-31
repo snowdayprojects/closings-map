@@ -181,7 +181,7 @@ function popup(f) {
     : !known() ? 'Closings have not loaded, so this district’s status is unknown.' : DAY ? 'No alert reported that day.' : 'No alert reported. Check with the district to confirm.' + ((status.noCalendar || []).includes(f.id) ? '<br><small>We don’t have this district’s calendar yet, so planned days off may be missing.</small>' : '')) +
     (web ? '<br><a target="_blank" rel="noopener" href="' + esc(web) + '">District website</a>' : '');
 }
-const clock = d => d.toLocaleTimeString([], {hour:'numeric', minute:'2-digit'});
+const clock = d => d.toLocaleTimeString('en-US', {hour:'numeric', minute:'2-digit', timeZone:'America/Chicago'}) + ' CT';
 function dayName(iso, i) {
   const d = new Date(iso + 'T12:00:00');
   if (i === 0) return 'Today';
