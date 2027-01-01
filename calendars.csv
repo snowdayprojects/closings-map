@@ -1,4 +1,11 @@
 district,first,last,reason,source
+Ada-Borup-West,2026-12-23,2027-01-01,Winter break,District calendar
+Ada-Borup-West,2027-01-18,2027-01-18,Martin Luther King Jr. Day,District calendar
+Ada-Borup-West,2027-01-19,2027-01-19,Teacher workday,District calendar
+Ada-Borup-West,2027-02-12,2027-02-12,No school (weather make-up day),District calendar
+Ada-Borup-West,2027-02-15,2027-02-15,Presidents' Day,District calendar
+Ada-Borup-West,2027-03-26,2027-03-26,Easter break,District calendar
+Ada-Borup-West,2027-03-29,2027-03-29,Easter break (weather make-up day),District calendar
 Aitkin,2026-12-23,2027-01-04,Winter break,District calendar
 Aitkin,2027-01-22,2027-01-22,Teacher workday,District calendar
 Aitkin,2027-02-12,2027-02-15,No school,District calendar
@@ -71,6 +78,12 @@ Cambridge-Isanti,2027-03-05,2027-03-05,Teacher workday,District calendar
 Cambridge-Isanti,2027-03-22,2027-03-26,Spring break,District calendar
 Cambridge-Isanti,2027-05-14,2027-05-14,Teacher workday (weather make-up day),District calendar
 Cambridge-Isanti,2027-05-31,2027-05-31,Memorial Day,District calendar
+Campbell-Tintah,2026-12-24,2027-01-01,Winter break,District calendar
+Campbell-Tintah,2027-01-15,2027-01-15,Teacher workday,District calendar
+Campbell-Tintah,2027-02-12,2027-02-12,No school,District calendar
+Campbell-Tintah,2027-02-15,2027-02-15,Presidents' Day (weather make-up day),District calendar
+Campbell-Tintah,2027-03-26,2027-03-29,Easter break (weather make-up days),District calendar
+Campbell-Tintah,2027-04-30,2027-04-30,Teacher workday,District calendar
 Cass Lake-Bena,2026-12-24,2027-01-01,Winter break,District calendar
 Cass Lake-Bena,2027-01-18,2027-01-18,No school,District calendar
 Cass Lake-Bena,2027-01-25,2027-01-25,Conferences,District calendar
@@ -85,6 +98,11 @@ Chisholm,2027-01-18,2027-01-18,Teacher workday,District calendar
 Chisholm,2027-02-15,2027-02-19,No school,District calendar
 Chisholm,2027-03-26,2027-03-29,No school,District calendar
 Chisholm,2027-04-23,2027-04-23,Teacher workday,District calendar
+Chokio-Alberta,2026-12-21,2027-01-01,Winter break,District calendar
+Chokio-Alberta,2027-01-18,2027-01-18,Teacher workday,District calendar
+Chokio-Alberta,2027-02-12,2027-02-15,No school,District calendar
+Chokio-Alberta,2027-03-25,2027-03-25,Teacher workday,District calendar
+Chokio-Alberta,2027-03-26,2027-03-29,No school,District calendar
 Climax-Shelly,2026-12-24,2027-01-01,Winter break,District calendar
 Climax-Shelly,2027-01-18,2027-01-18,Teacher workday,District calendar
 Climax-Shelly,2027-02-12,2027-02-15,Presidents' Day weekend,District calendar
@@ -122,6 +140,30 @@ Ellsworth,2026-12-21,2027-01-01,Winter break,District calendar
 Ellsworth,2027-02-12,2027-02-15,No school,District calendar
 Ellsworth,2027-03-24,2027-03-24,Teacher workday,District calendar
 Ellsworth,2027-03-25,2027-03-29,Spring break,District calendar
+Ely,2026-12-23,2027-01-01,Winter break,District calendar
+Ely,2027-01-08,2027-01-08,Four-day week,District calendar
+Ely,2027-01-15,2027-01-15,Four-day week,District calendar
+Ely,2027-01-22,2027-01-22,Teacher workday,District calendar
+Ely,2027-01-29,2027-01-29,Four-day week,District calendar
+Ely,2027-02-05,2027-02-05,Four-day week,District calendar
+Ely,2027-02-12,2027-02-12,Four-day week,District calendar
+Ely,2027-02-15,2027-02-15,Presidents' Day,District calendar
+Ely,2027-02-19,2027-02-19,Four-day week,District calendar
+Ely,2027-02-26,2027-02-26,Teacher workday,District calendar
+Ely,2027-03-05,2027-03-05,Four-day week,District calendar
+Ely,2027-03-12,2027-03-12,Four-day week,District calendar
+Ely,2027-03-19,2027-03-19,Teacher workday,District calendar
+Ely,2027-03-26,2027-03-29,Spring break,District calendar
+Ely,2027-04-02,2027-04-02,Four-day week,District calendar
+Ely,2027-04-09,2027-04-09,Four-day week,District calendar
+Ely,2027-04-16,2027-04-16,Four-day week,District calendar
+Ely,2027-04-23,2027-04-23,Four-day week,District calendar
+Ely,2027-04-30,2027-04-30,Teacher workday,District calendar
+Ely,2027-05-07,2027-05-07,Four-day week,District calendar
+Ely,2027-05-14,2027-05-14,Four-day week,District calendar
+Ely,2027-05-21,2027-05-21,Four-day week,District calendar
+Ely,2027-05-28,2027-05-28,Four-day week,District calendar
+Ely,2027-05-31,2027-05-31,Memorial Day,District calendar
 Esko,2026-12-24,2027-01-01,Winter break,District calendar
 Esko,2027-01-18,2027-01-18,Teacher workday,District calendar
 Esko,2027-01-25,2027-01-25,Teacher workday,District calendar
@@ -307,6 +349,11 @@ Marshall County Central,2027-01-25,2027-01-25,Teacher workday,District calendar
 Marshall County Central,2027-02-15,2027-02-15,Teacher workday,District calendar
 Marshall County Central,2027-03-26,2027-03-26,Spring holiday,District calendar
 Marshall County Central,2027-03-29,2027-03-29,Teacher workday,District calendar
+Martin County West,2026-12-24,2027-01-01,Winter break,District calendar
+Martin County West,2027-01-04,2027-01-04,Teacher workday,District calendar
+Martin County West,2027-02-15,2027-02-15,Presidents' Day,District calendar
+Martin County West,2027-03-26,2027-03-26,Spring break,District calendar
+Martin County West,2027-03-29,2027-03-29,Teacher workday,District calendar
 Menahga,2026-12-23,2027-01-01,Winter break,District calendar
 Menahga,2027-01-04,2027-01-04,Teacher workday,District calendar
 Menahga,2027-01-25,2027-01-25,Teacher workday,District calendar
@@ -461,6 +508,10 @@ Red Lake,2027-01-18,2027-01-18,Martin Luther King Jr. Day (weather make-up day),
 Red Lake,2027-02-15,2027-02-15,Presidents' Day; weather make-up day,District calendar
 Red Lake,2027-03-26,2027-03-26,Spring break,District calendar
 Red Lake,2027-03-29,2027-03-29,Spring break; weather make-up day,District calendar
+Red Lake County Central,2026-12-24,2027-01-01,Winter break,District calendar
+Red Lake County Central,2027-01-18,2027-01-18,Teacher workday,District calendar
+Red Lake County Central,2027-02-12,2027-02-15,No school,District calendar
+Red Lake County Central,2027-03-26,2027-03-29,No school,District calendar
 Red Rock Central,2026-12-23,2027-01-01,Winter break,District calendar
 Red Rock Central,2027-01-18,2027-01-18,Teacher workday,District calendar
 Red Rock Central,2027-02-15,2027-02-15,Presidents' Day,District calendar
@@ -480,6 +531,10 @@ Renville County West,2027-03-26,2027-03-26,Conference comp day,District calendar
 Renville County West,2027-03-29,2027-03-29,No school,District calendar
 Renville County West,2027-04-16,2027-04-16,Teacher workday,District calendar
 Rockford,2026-12-23,2027-01-01,Winter break,District calendar
+Round Lake-Brewster,2026-12-24,2027-01-03,Winter break,District calendar
+Round Lake-Brewster,2027-02-15,2027-02-15,Presidents' Day,District calendar
+Round Lake-Brewster,2027-03-26,2027-03-29,Easter break,District calendar
+Round Lake-Brewster,2027-04-05,2027-04-05,Conferences,District calendar
 Royalton,2026-12-23,2027-01-01,Winter break,District calendar
 Royalton,2027-01-18,2027-01-18,Teacher workday,District calendar
 Royalton,2027-02-12,2027-02-15,No school,District calendar
@@ -531,6 +586,11 @@ Sleepy Eye,2027-02-15,2027-02-15,Presidents' Day,District calendar
 Sleepy Eye,2027-03-19,2027-03-19,Teacher workday,District calendar
 Sleepy Eye,2027-03-25,2027-03-29,Spring break,District calendar
 Sleepy Eye,2027-04-12,2027-04-12,Teacher workday,District calendar
+South Koochiching,2026-12-21,2027-01-01,Winter break,District calendar
+South Koochiching,2027-01-18,2027-01-18,Martin Luther King Jr. Day,District calendar
+South Koochiching,2027-02-15,2027-02-15,Presidents' Day,District calendar
+South Koochiching,2027-03-26,2027-03-29,Easter break,District calendar
+South Koochiching,2027-03-30,2027-03-30,Teacher workday,District calendar
 Southland,2026-12-23,2027-01-01,Winter break,District calendar
 Southland,2027-01-04,2027-01-04,Teacher workday,District calendar
 Southland,2027-01-18,2027-01-18,Martin Luther King Jr. Day,District calendar
@@ -546,6 +606,11 @@ Spring Grove,2027-03-25,2027-03-26,Spring break,District calendar
 Spring Grove,2027-03-29,2027-03-29,Conference comp day,District calendar
 Spring Grove,2027-04-05,2027-04-05,Teacher workday,District calendar
 Spring Grove,2027-05-31,2027-05-31,Memorial Day,District calendar
+Springfield,2026-12-24,2027-01-01,Winter break,District calendar
+Springfield,2027-01-18,2027-01-18,Teacher workday,District calendar
+Springfield,2027-02-15,2027-02-15,Presidents' Day (weather make-up day),District calendar
+Springfield,2027-03-26,2027-03-26,Spring break,District calendar
+Springfield,2027-03-29,2027-03-29,Spring break (weather make-up day),District calendar
 St. Charles,2026-12-24,2027-01-01,Winter break,District calendar
 St. Charles,2027-01-18,2027-01-19,Teacher workday,District calendar
 St. Charles,2027-02-12,2027-02-15,No school,District calendar
@@ -622,6 +687,13 @@ Tri-County,2027-01-25,2027-01-25,Teacher workday,District calendar
 Tri-County,2027-02-15,2027-02-15,Presidents' Day,District calendar
 Tri-County,2027-02-26,2027-02-26,Teacher workday,District calendar
 Tri-County,2027-03-26,2027-03-29,Spring break,District calendar
+Triton,2026-12-24,2027-01-01,Winter break,District calendar
+Triton,2027-01-18,2027-01-18,Martin Luther King Jr. Day,District calendar
+Triton,2027-01-22,2027-01-22,Teacher workday,District calendar
+Triton,2027-02-15,2027-02-15,Presidents' Day,District calendar
+Triton,2027-03-25,2027-03-25,Teacher workday,District calendar
+Triton,2027-03-26,2027-03-29,Easter break,District calendar
+Triton,2027-04-23,2027-04-23,No school,District calendar
 Truman,2026-12-23,2027-01-01,Winter break,District calendar
 Truman,2027-01-18,2027-01-18,Teacher workday,District calendar
 Truman,2027-02-15,2027-02-15,Presidents' Day,District calendar
