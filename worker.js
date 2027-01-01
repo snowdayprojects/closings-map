@@ -2,9 +2,15 @@
  * Runs on Cloudflare at data.snowdayprojects.com.
  * It keeps a copy of the closings for about a minute, so a crowd of visitors doesn't overload the Google script.
  * If Google is slow or down, it keeps handing out the last good copy.
+ *
+ * /health/data and /health/stations answer 200 when all is well and 503 when it isn't, for a monitoring service
+ * to watch. /health/test always answers 503, for checking that the alert emails arrive.
  */
 const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzJ4bNFpB-r8CfEfoRYjOjZC-u3gbtumNR8YBzmqe8cDV8F3Hp6wSWcJ03mJaj3t7Pe/exec';
 const FIRST_DAY = '2026-12-01'; // nothing was recorded before this
+
+const DATA_LIMIT = 20;    // minutes without a successful check before /health/data reports a problem
+const STATION_LIMIT = 60; // minutes one station can be down before /health/stations reports a problem
 
 // fresh: use the copy as is. usable: hand out the copy now and update it in the background. After that, wait for a new one.
 const FEEDS = {
@@ -18,6 +24,7 @@ export default {
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: headers(0) });
     if (request.method !== 'GET' && request.method !== 'HEAD') return problem(405, 'Only GET is supported.');
     const url = new URL(request.url), path = url.pathname.replace(/\/+$/, '') || '/';
+    if (path.indexOf('/health/') === 0) return health(path.slice(8), url.origin);
     const feed = FEEDS[path];
     if (!feed) return problem(404, 'Try /status. The map is at https://closings.snowdayprojects.com');
 
@@ -34,19 +41,45 @@ export default {
       ctx.waitUntil(update(cache, key, query, feed).catch(e => console.log(e.message)));
       return reply(copy.text, copy.age);
     }
-    try {
-      const text = await update(cache, key, query, feed);
-      if (text) return reply(text, 0);
-      // Another visitor is already fetching it. Wait for theirs.
-      for (let i = 0; i < 16; i++) {
-        await new Promise(r => setTimeout(r, 500));
-        const theirs = await read(cache, key);
-        if (theirs && (!copy || theirs.at > copy.at)) return reply(theirs.text, theirs.age);
-      }
-    } catch (e) { console.log(e.message); }
-    return copy ? reply(copy.text, copy.age) : problem(503, 'The closings could not be loaded.');
+    const now = await newest(cache, key, query, feed, copy);
+    return now ? reply(now.text, now.age) : problem(503, 'The closings could not be loaded.');
   }
 };
+
+/** Gets a new copy, or waits for the one another visitor is fetching. If that fails, the old copy has to do. */
+async function newest(cache, key, query, feed, copy) {
+  try {
+    const text = await update(cache, key, query, feed);
+    if (text) return { text: text, age: 0 };
+    for (let i = 0; i < 16; i++) {
+      await new Promise(r => setTimeout(r, 500));
+      const theirs = await read(cache, key);
+      if (theirs && (!copy || theirs.at > copy.at)) return theirs;
+    }
+  } catch (e) { console.log(e.message); }
+  return copy;
+}
+
+/** Judges the times inside the data, not the age of the copy, because a new copy can hold old closings. */
+async function health(what, origin) {
+  const say = (ok, message) => ok
+    ? new Response(JSON.stringify({ ok: true, message: message }), { headers: Object.assign(headers(0), { 'Cache-Control': 'no-store' }) })
+    : problem(503, message);
+  if (what === 'test') return say(false, 'This is only a test. It always reports a problem.');
+  if (what !== 'data' && what !== 'stations') return problem(404, 'Try /health/data or /health/stations.');
+
+  const feed = FEEDS['/status'], cache = caches.default, key = origin + '/_copy/' + encodeURIComponent(feed.query);
+  let copy = await read(cache, key);
+  if (!copy || copy.age >= feed.fresh) copy = await newest(cache, key, feed.query, feed, copy);
+  const data = copy ? JSON.parse(copy.text) : {};
+  const minutes = time => time && !isNaN(Date.parse(time)) ? Math.max(0, Math.round((Date.now() - Date.parse(time)) / 60000)) : Infinity;
+  const ago = m => m === Infinity ? 'no successful check on record' : 'last successful check ' + m + ' minutes ago';
+  const age = minutes(data.checkedAt), current = age <= DATA_LIMIT;
+  if (what === 'data') return say(current, (current ? 'Closings are up to date: ' : 'Closings are NOT updating: ') + ago(age) + '.');
+  if (!current) return say(true, 'The closings are not updating, so see /health/data.'); // one alert for one problem
+  const down = (data.sources || []).filter(s => !s.ok && minutes(s.lastOk) > STATION_LIMIT);
+  return say(!down.length, down.length ? down.map(s => s.name + ' is down: ' + ago(minutes(s.lastOk))).join('. ') + '.' : 'No station has been down for more than ' + STATION_LIMIT + ' minutes.');
+}
 
 const busy = {};
 /** Gets a new copy from the script. Returns '' if someone else is already doing that. */

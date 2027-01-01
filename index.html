@@ -185,9 +185,11 @@ function popup(f) {
     (web ? '<br><a target="_blank" rel="noopener" href="' + esc(web) + '">District website</a>' : '');
 }
 const clock = d => d.toLocaleTimeString('en-US', {hour:'numeric', minute:'2-digit', timeZone:'America/Chicago'}) + ' CT';
-function dayName(iso, i) {
+// The date in Minnesota, wherever the visitor is.
+const today = () => new Date().toLocaleDateString('en-CA', {timeZone:'America/Chicago'});
+function dayName(iso) {
   const d = new Date(iso + 'T12:00:00');
-  if (i === 0) return 'Today';
+  if (iso === today()) return 'Today';
   return d.toLocaleDateString('en-US', {weekday:'short', month:'short', day:'numeric'});
 }
 function choose(i) {
@@ -208,7 +210,7 @@ function render() {
 function draw() {
   $('days').innerHTML = data.days.map((d, i) => {
     const n = Object.values(d.districts).filter(x => x.status !== 'planned').length;
-    return '<button data-i="' + i + '" aria-pressed="' + (i === pick) + '">' + esc(dayName(d.date, i)) + (n ? ' (' + n + ')' : '') + '</button>'; }).join('');
+    return '<button data-i="' + i + '" aria-pressed="' + (i === pick) + '">' + esc(dayName(d.date)) + (n ? ' (' + n + ')' : '') + '</button>'; }).join('');
   document.querySelectorAll('#days button').forEach(b => b.onclick = () => choose(Number(b.dataset.i)));
   if (DAY) {
     const short = iso => new Date(iso + 'T12:00:00').toLocaleDateString('en-US', {month:'short', day:'numeric'});
@@ -231,6 +233,7 @@ function draw() {
   const stale = checked && Date.now() - checked > 45 * 60000;
   const down = (status.sources || []).filter(x => !x.ok && (!x.lastOk || Date.now() - new Date(x.lastOk) > 20 * 60000));
   const warn = DAY && known() ? '' : !known() ? (data.note ? data.note : data.error ? 'Closings could not be loaded. Reload the page to try again.' : '')
+    : stale && data.days[0].date < today() ? 'Today’s closings could not be loaded. This is from ' + longDay(data.days[0].date) + '. Check with your district.'
     : status.error || stale ? 'New closings could not be loaded, so this list may be out of date.'
     : !checked ? 'No closings have been loaded yet.'
     : down.length ? down.map(x => x.name + ' has not loaded' + (x.lastOk ? ' since ' + clock(new Date(x.lastOk)) : '') + '. Its last notices are still shown.').join(' ') : '';
@@ -244,11 +247,18 @@ function renderList() {
   const nm = id => byId[id] ? byId[id].feature.properties.short : status.districts[id].name;
   ids.sort((a, b) => order.indexOf(kindOf(a)) - order.indexOf(kindOf(b)) || nm(a).localeCompare(nm(b)));
   const off = Object.values(status.districts).filter(d => d.status === 'planned').length;
+  // A station lists a closing, late start or similar, but the calendar already has the day off. One of them is wrong.
+  const clash = q ? [] : Object.keys(status.districts).filter(id => { const d = status.districts[id];
+    return d.status === 'planned' && /clos|cancel|no school|no classes|late|delay|early|dismiss|learning|virtual|remote/i.test(d.alert || '') && !/^[^;]*activit/i.test(d.alert); })
+    .sort((a, b) => nm(a).localeCompare(nm(b)));
   const other = (status.unmatched || []).filter(u => !q || u.name.toLowerCase().includes(q));
   $('list').innerHTML = (ids.map(id => { const d = status.districts[id];
     return '<button data-id="' + esc(id) + '"><span class="sw" style="background:var(--' + kindOf(id) + ')"></span><span>' + esc(nm(id)) +
       '<small>' + esc(d ? d.text : known() ? KINDS.open : 'Status unknown') + '</small></span></button>'; }).join('') ||
     '<p>' + (q ? 'No district matches that name.' : !known() ? (data.note ? '' : data.error ? 'Closings are unavailable right now.' : 'Loading closings…') : (pick ? 'No district alerts for this day yet.' : 'No district alerts to show.')) + '</p>') +
+    (clash.length ? '<h2>Station and calendar disagree</h2>' + clash.map(id => { const d = status.districts[id];
+      return '<button data-id="' + esc(id) + '"><span class="sw" style="background:var(--planned)"></span><span>' + esc(nm(id)) +
+        '<small>' + esc((d.source || status.source) + ': ' + d.alert) + '</small><small>Calendar: ' + esc(d.text) + '</small></span></button>'; }).join('') : '') +
     (off && !q ? '<p>' + off + (off === 1 ? ' district has' : ' districts have') + ' a planned day off. Search or click the map for details.</p>' : '') +
     (other.length ? '<h2>Also listed, not on the map</h2>' + other.map(u => '<div class="row">' + esc(u.name) + '<small>' + esc(u.text) + '</small></div>').join('') : '');
   document.querySelectorAll('#list button').forEach(b => b.onclick = () => { const l = byId[b.dataset.id];
@@ -256,6 +266,11 @@ function renderList() {
 }
 $('q').oninput = renderList;
 
+// An old reply can start with a day that's over. If it also has today, start there. If not, keep it under its real date.
+function dropPast() {
+  const i = DAY ? 0 : (data.days || []).findIndex(d => d.date === today());
+  if (i > 0) data.days = data.days.slice(i);
+}
 let loading = false;
 async function refresh() {
   if (loading) return; // one at a time
@@ -263,6 +278,7 @@ async function refresh() {
   try { const d = await loadStatus(); if (d.note) data.note = d.note; if (!d.days || !d.days.length) throw new Error('No data'); data = d; }
   catch (e) { data.error = String(e); }
   loading = false;
+  dropPast();
   choose(pickDate ? Math.max(0, data.days.findIndex(d => d.date === pickDate)) : 0);
 }
 async function start() {
