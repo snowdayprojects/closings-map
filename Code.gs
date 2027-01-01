@@ -17,7 +17,8 @@ const CONFIG = {
   BOUNDARY_URL: 'https://arcgis.metc.state.mn.us/arcgis/rest/services/LPH/Administrative_GDRS/FeatureServer/1/query',
   REFRESH_MINUTES: 5, // must be 1, 5, 10, 15 or 30
   SEASON: ['11-01', '04-30'], // first and last day closings are checked, unless the Season tab says otherwise
-  NO_SCHOOLS: ['Franconia', 'Prinsburg'] // districts that send their students elsewhere
+  NO_SCHOOLS: ['Franconia', 'Prinsburg'], // districts that send their students elsewhere
+  MERGED: [['Carlton', 'Wrenshall'], ['Tracy Area', 'Milroy']] // now one district, but the state's map still draws both areas
 };
 
 const TABS = {
@@ -49,7 +50,8 @@ const DEFAULT_ALIASES = [
   ['Sartell', 'Sartell-St. Stephen'], ['Sauk Rapids', 'Sauk Rapids-Rice'], ['Prior Lake', 'Prior Lake-Savage'],
   ['STMA', 'St. Michael-Albertville'], ['STMA Schools', 'St. Michael-Albertville'],
   ['Howard Lake', 'Howard Lake-Waverly-Winsted'], ['Long Prairie', 'Long Prairie-Grey Eagle'],
-  ['Waterville-Elysian-Morris', 'Waterville-Elysian-Morristown'] // as FOX 9 lists it
+  ['Waterville-Elysian-Morris', 'Waterville-Elysian-Morristown'], // as FOX 9 lists it
+  ['Carlton-Wrenshall', 'Carlton'], ['Tracy-Milroy', 'Tracy Area'] // see MERGED above
 ];
 
 // Winter break 2026-27, first and last day off, used to fill the Days off tab the first time.
@@ -455,7 +457,7 @@ function refreshClosings() {
         const feed = readSource_(src, now);
         mark('download ' + src.name);
         const tag = src.name === CONFIG.FEED_NAME ? {} : { source: src.name };
-        fresh = fresh.concat(datedAlerts(feed.entries, index, mine, today, hour).map(a => Object.assign(a, tag)));
+        fresh = fresh.concat(spreadMerged(datedAlerts(feed.entries, index, mine, today, hour), index).map(a => Object.assign(a, tag)));
         return { name: src.name, ok: true, lastOk: now.toISOString(), updated: feed.updated };
       } catch (e) {
         // Keep this station's last good notices. Dropping them would look like the closings were withdrawn.
@@ -703,6 +705,17 @@ function findDistrict(name, index) {
   const m = String(name).match(/\b(?:isd|district|dist\.?)\s*(?:no\.?\s*)?#?\s*(\d{1,4})\b/i);
   const key = m && '01-' + ('000' + m[1]).slice(-4);
   return key && index.info[key] ? key : null;
+}
+
+/** A merged district is still drawn as two areas. This gives the ids of both, so they always match. */
+function mergedIds(id, index) {
+  const pair = CONFIG.MERGED.map(names => names.map(n => findDistrict(n, index)).filter(Boolean)).filter(ids => ids.indexOf(id) >= 0)[0];
+  return pair || [id];
+}
+
+/** Copies a merged district's notices to its other area. */
+function spreadMerged(alerts, index) {
+  return alerts.reduce((all, a) => all.concat(!a.id ? a : mergedIds(a.id, index).map(id => id === a.id ? a : Object.assign({}, a, { id: id, name: index.info[id] }))), []);
 }
 
 /* Dates are 'yyyy-mm-dd' strings throughout; noon UTC avoids daylight-saving surprises. */
@@ -1248,11 +1261,11 @@ function statusKey(label) {
 
 /** Other reports rows -> alerts. They add to FOX 9's list; if both have a district, the more serious one shows. */
 function readReports(rows, index) {
-  return rows.map(r => {
+  return spreadMerged(rows.map(r => {
     const id = r[0] && findDistrict(r[0], index), status = statusKey(r[1]);
     return id && status && status !== 'open' &&
       { id: id, name: index.info[id], listed: r[0], status: status, text: String(r[2] || r[1]), days: [dayKey_(r[3])], source: String(r[4] || 'Other report') };
-  }).filter(Boolean);
+  }).filter(Boolean), index);
 }
 
 /**
@@ -1396,7 +1409,7 @@ function applyDaysOff(state, rows, index, today) {
  */
 function findConflicts(alerts, off, over, index, day) {
   const view = dayView(alerts, day), planned = applyDaysOff(view, off, index, day), done = {};
-  over.forEach(r => { if (dayKey_(r[3]) === day) done[findDistrict(r[0], index)] = true; });
+  over.forEach(r => { if (dayKey_(r[3]) === day) mergedIds(findDistrict(r[0], index), index).forEach(id => { done[id] = true; }); });
   return Object.keys(view.districts).filter(id => !done[id] && planned.districts[id].status === 'planned' &&
     ['closed', 'elearning', 'late', 'early'].indexOf(view.districts[id].status) >= 0)
     .map(id => ({ name: index.info[id], calendar: planned.districts[id].text, notice: view.districts[id].text, source: view.districts[id].source }));
@@ -1420,8 +1433,10 @@ function applyOverrides(state, rows, index, today) {
     const id = r[0] && findDistrict(r[0], index);
     const st = statusKey(r[1]);
     if (!id || !st || dayKey_(r[3]) !== today) return;
-    if (st === 'open') { delete out.districts[id]; return; }
-    out.districts[id] = { name: index.info[id], listed: r[0], status: st, text: String(r[2] || r[1]), manual: true };
+    mergedIds(id, index).forEach(each => {
+      if (st === 'open') { delete out.districts[each]; return; }
+      out.districts[each] = { name: index.info[each], listed: r[0], status: st, text: String(r[2] || r[1]), manual: true };
+    });
   });
   return out;
 }
