@@ -189,7 +189,10 @@ function getPastDay(day) {
     const o = districts[String(r[1])] = { name: r[2], status: status, text: String(r[4]) };
     if (r[5] === 'Override') o.manual = true; else if (status !== 'planned') o.source = String(r[5]);
     if (r[6]) o.path = String(r[6]);
-    if (r[7]) o.alert = String(r[7]);
+    if (r[7]) {
+      o.alert = String(r[7]);
+      if (status === 'planned') o.source = String(r[5]).split(' + ')[1] || 'A station'; // older rows don't say which
+    }
   });
   const recorded = JSON.parse(readBlob_(TABS.STATE) || '{}').recorded || last;
   // A quiet day inside the recorded range really had nothing. Outside it, nobody was keeping track.
@@ -514,9 +517,19 @@ function isRemote(part) {
   return /e-?\s?learning|\b(remote|distance|virtual|online|flex(ible)?) (learning|day|instruction|school|classes)\b|\b(classes|school|instruction|learning)( \w+){0,3} (online|virtual(ly)?|remote(ly)?)\b|^\s*(virtual|online|remote)\s*(today|tomorrow)?\s*$/.test(part);
 }
 
+/** Leaves out the parts about preschool, child care and the like. "School is open; preschool canceled" is not a closing. */
+function schoolOnly(t) {
+  const program = '(?:pre-?\\s?school|pre-?k(?:indergarten)?|ecfe|ecse|early childhood|(?:school.?age )?child ?care|day ?care|kids? (?:club|care|zone|company)|community ed(?:ucation)?)(?: (?:classes|programs?|screening))?';
+  const about = new RegExp('^\\s*(?:(?:no|all|the|and|but|a\\.?m\\.?|p\\.?m\\.?|morning|afternoon|half.day) )*' + program + '\\b');
+  return t.replace(/\b(open|on time)\s*,/g, '$1;').split(/;|\.\s/).filter(part => {
+    if (!about.test(part)) return true;
+    return /\b(schools?|district|k-12|all classes|buildings?|activit\w*|athletics?)\b/.test(part.replace(new RegExp(program, 'g'), ' '));
+  }).join(';');
+}
+
 function classify(text) {
   // "This is not a flex learning day" is not a flex learning day.
-  const t = text.toLowerCase().replace(/\b(not|isn't|no) (an? )?(e-?\s?learning|flex(ible)?( learning)?|distance learning|virtual|online|remote( learning)?)( day)?/g, ' ');
+  const t = schoolOnly(text.toLowerCase()).replace(/\b(not|isn't|no) (an? )?(e-?\s?learning|flex(ible)?( learning)?|distance learning|virtual|online|remote( learning)?)( day)?/g, ' ');
   const first = t.split(';')[0];
   const one = s => {
     // "All classes, activities, programs cancelled" and "Closed; all activities canceled" are closings.
@@ -528,6 +541,14 @@ function classify(text) {
     if (/clos|cancel|no school|no classes|snow day/.test(s)) return 'closed';
     return '';
   };
+  // "Two-hour delay changed to e-learning" means the last thing it says.
+  const main = ['closed', 'elearning', 'late', 'early'];
+  const turn = t.match(/^(.*?)\b(?:(?:chang|switch|convert)\w*|moved|moving|updated|upgraded)\b[^;]*?\bto\b\s+([^;]+)/) || t.match(/^(.+?)\bnow\b\s+([^;]+)/);
+  const was = turn ? turn[1].split(';').pop().trim() : ''; // what changed; a moved game or meeting doesn't count
+  if (turn && (!was || isRemote(was) || main.indexOf(one(was)) >= 0)) {
+    const end = isRemote(turn[2]) ? 'elearning' : one(turn[2]);
+    if (main.indexOf(end) >= 0) return end;
+  }
   const lead = one(first);
   if (lead === 'late' || lead === 'early') return lead;
   if (t.split(';').some(isRemote)) return 'elearning';
@@ -686,25 +707,56 @@ function dayView(alerts, day) {
 /* ---------- School calendars ---------- */
 
 function updateCalendarsNow() {
-  const left = updateCalendars();
-  SpreadsheetApp.getUi().alert(left
+  const left = updateCalendars(), note = String(tab_(TABS.SHARED).getRange(1, 7, 1, 1).getValues()[0][0] || '');
+  SpreadsheetApp.getUi().alert((left
     ? left + ' calendars still to read. The hourly timer will finish them, or run this again.'
-    : 'All calendars are up to date.');
+    : 'All calendars are up to date.') + (note ? '\n\ncalendars.csv: ' + note + '. The dates already in the Sheet were kept.' : ''));
 }
 
-/** Dates from calendars.csv on the website: district, first day, last day, reason, source. */
+/**
+ * Dates from calendars.csv on the website: district, first day, last day, reason, source.
+ * A file that looks damaged is not used, and the dates already in the tab stay. G1 on the tab says why.
+ * To accept a much smaller file on purpose (a new school year), clear the tab from row 2 down first.
+ */
 function loadSharedCalendar_() {
-  let rows;
+  const sh = tab_(TABS.SHARED), old = readRows_(TABS.SHARED);
+  let out;
   try {
     const text = UrlFetchApp.fetch(CONFIG.SHARED_CALENDAR).getContentText();
-    if (!/^\uFEFF?district,/i.test(text)) throw new Error('not a calendar file');
-    rows = Utilities.parseCsv(text).slice(1).filter(r => r[0] && r[1]);
-  } catch (e) { console.log('Shared calendar not loaded: ' + e.message); return; }
-  const index = buildIndex_(), sh = tab_(TABS.SHARED), had = sh.getLastRow() - 1;
-  const out = rows.map(r => [0, 1, 2, 3, 4].map(i => safe_(String(r[i] || '').trim()))).map(r => r.concat(readDayOff(r, index).problem || 'OK'));
-  if (had > 0) sh.getRange(2, 1, had, 6).clearContent();
-  if (out.length) append_(TABS.SHARED, out);
+    out = checkSharedFile(Utilities.parseCsv(text.replace(/^\uFEFF/, '')), old, buildIndex_());
+  } catch (e) {
+    console.log('Shared calendar not updated: ' + e.message);
+    sh.getRange(1, 7, 1, 1).setValues([['File not used: ' + e.message]]);
+    return e.message;
+  }
+  // Write over the old rows, then clear any left at the bottom, so the tab is never empty in between.
+  const short = out.length + 1 - sh.getMaxRows();
+  if (short > 0) sh.insertRowsAfter(sh.getMaxRows(), short + 500);
+  sh.getRange(2, 1, out.length, 6).setValues(out);
+  if (old.length > out.length) sh.getRange(out.length + 2, 1, old.length - out.length, 6).clearContent();
+  sh.getRange(1, 7, 1, 1).setValues([['']]);
   CacheService.getScriptCache().remove('status');
+  return '';
+}
+
+/** calendars.csv as rows for the Shared calendar tab. Throws if the file looks damaged. */
+function checkSharedFile(table, old, index) {
+  const want = 'district,first,last,reason,source';
+  if (!table.length || table[0].map(x => String(x).trim().toLowerCase()).join() !== want) throw new Error('the first line should be ' + want);
+  const out = table.slice(1).filter(r => r.some(x => String(x).trim()))
+    .map(r => [0, 1, 2, 3, 4].map(i => safe_(String(r[i] || '').trim()))).map(r => r.concat(readDayOff(r, index).problem || 'OK'));
+  const covered = rows => {
+    const ids = {};
+    rows.forEach(r => { const d = readDayOff(r, index); if (goodDates_(d)) d.ids.forEach(id => { ids[id] = true; }); });
+    return Object.keys(ids).length;
+  };
+  const bad = out.filter(r => r[5] !== 'OK').length, had = covered(old), has = covered(out);
+  if (!has) throw new Error('it has no usable rows');
+  if (bad > Math.max(5, out.length * 0.05)) throw new Error(bad + ' of its ' + out.length + ' rows have a problem');
+  if (has < had * 0.9) throw new Error('it covers ' + has + ' districts, down from ' + had);
+  const kept = old.filter(r => r[0]).length;
+  if (out.length < kept * 0.75) throw new Error('it has ' + out.length + ' rows, down from ' + kept);
+  return out;
 }
 
 /* ---------- Feed finder ---------- */
@@ -1182,6 +1234,12 @@ function readDayOff(row, index) {
 }
 
 /** A planned day off outranks a station alert, because students were not coming anyway. */
+/** False for a row with a mistyped or backwards date, which the map ignores. The Check column says what's wrong. */
+function goodDates_(d) {
+  const iso = /^\d{4}-\d{2}-\d{2}$/;
+  return iso.test(d.from) && iso.test(d.to) && d.from <= d.to;
+}
+
 function applyDaysOff(state, rows, index, today) {
   const out = Object.assign({}, state, { districts: Object.assign({}, state.districts) });
   const add = (id, r, d) => {
@@ -1192,7 +1250,7 @@ function applyDaysOff(state, rows, index, today) {
     if (alert) { out.districts[id].alert = alert.text; out.districts[id].source = alert.source; }
   };
   const live = rows.map(r => [r, readDayOff(r, index)])
-    .filter(x => /^\d{4}-/.test(x[1].from) && x[1].from <= today && today <= x[1].to);
+    .filter(x => goodDates_(x[1]) && x[1].from <= today && today <= x[1].to);
   live.filter(x => x[1].all).forEach(x => Object.keys(index.info).forEach(id => add(id, x[0], x[1])));
   live.forEach(x => x[1].ids.forEach(id => add(id, x[0], x[1]))); // a district's own row wins over "All districts"
   return out;
@@ -1392,7 +1450,7 @@ function dayRecord(day, log, off, over, index, reports) {
   const rows = ids.filter(id => !plain(id)).map(id => {
     const d = view[id];
     return [day, id, d.name, label[d.status], safe_(d.text),
-      d.manual ? 'Override' : d.status === 'planned' ? 'School calendar' : d.source || CONFIG.FEED_NAME, paths[id] || '', safe_(d.alert || '')];
+      d.manual ? 'Override' : d.status === 'planned' ? 'School calendar + ' + (d.source || CONFIG.FEED_NAME) : d.source || CONFIG.FEED_NAME, paths[id] || '', safe_(d.alert || '')];
   });
   const off_ = weekend ? [] : ids.filter(plain), groups = {};
   off_.forEach(id => { (groups[view[id].text] = groups[view[id].text] || []).push(view[id].name); });

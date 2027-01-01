@@ -97,10 +97,13 @@ const BOUNDARY_URL = 'https://arcgis.metc.state.mn.us/arcgis/rest/services/LPH/A
 
 // "omit" leaves the visitor's Google sign-in out of it, which avoids Google's multiple-account error.
 async function getJson(url, wait) {
-  const stop = new AbortController(), timer = wait && setTimeout(() => stop.abort(), wait);
-  const r = await fetch(url, {credentials:'omit', signal:stop.signal}).finally(() => clearTimeout(timer));
-  if (!r.ok) throw new Error('HTTP ' + r.status);
-  return r.json();
+  // The time limit covers the whole download, not just the first reply.
+  const stop = new AbortController(), timer = setTimeout(() => stop.abort(), wait);
+  try {
+    const r = await fetch(url, {credentials:'omit', signal:stop.signal});
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    return await r.json();
+  } finally { clearTimeout(timer); }
 }
 // Cloudflare's copy first. If it can't be reached, go straight to the script, and leave Cloudflare alone for 10 minutes.
 let skipCopy = 0;
@@ -109,7 +112,7 @@ async function getData(copy, direct) {
     try { return await getJson(DATA_URL + copy, 10000); }
     catch (e) { skipCopy = Date.now() + 10 * 60000; }
   }
-  return getJson(SCRIPT_URL + direct);
+  return getJson(SCRIPT_URL + direct, 30000);
 }
 function tidy(g) {
   if (!g.features || g.features.length < 300) throw new Error('Incomplete boundaries');
@@ -122,7 +125,7 @@ async function loadGeo() {
   const KEY = 'mn-closings-boundaries-1';
   try { const c = JSON.parse(localStorage.getItem(KEY)); if (c && Date.now() - c.at < 30 * 864e5) return c.geo; } catch (e) {}
   let geo;
-  try { geo = tidy(await getJson(BOUNDARY_URL)); }
+  try { geo = tidy(await getJson(BOUNDARY_URL, 20000)); }
   catch (e) { geo = await getData('/boundaries', '?data=boundaries'); }
   try { localStorage.setItem(KEY, JSON.stringify({at:Date.now(), geo})); } catch (e) {}
   return geo;
@@ -253,9 +256,13 @@ function renderList() {
 }
 $('q').oninput = renderList;
 
+let loading = false;
 async function refresh() {
+  if (loading) return; // one at a time
+  loading = true;
   try { const d = await loadStatus(); if (d.note) data.note = d.note; if (!d.days || !d.days.length) throw new Error('No data'); data = d; }
   catch (e) { data.error = String(e); }
+  loading = false;
   choose(pickDate ? Math.max(0, data.days.findIndex(d => d.date === pickDate)) : 0);
 }
 async function start() {
