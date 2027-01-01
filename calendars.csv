@@ -1,4 +1,10 @@
 district,first,last,reason,source
+Aitkin,2026-12-23,2027-01-04,Winter break,District calendar
+Aitkin,2027-01-22,2027-01-22,Teacher workday,District calendar
+Aitkin,2027-02-12,2027-02-15,No school,District calendar
+Aitkin,2027-03-24,2027-03-29,Spring break,District calendar
+Aitkin,2027-05-07,2027-05-07,Teacher workday,District calendar
+Aitkin,2027-05-31,2027-05-31,Memorial Day,District calendar
 Alden-Conger,2026-12-24,2027-01-01,Winter break,District calendar
 Alden-Conger,2027-02-12,2027-02-15,No school,District calendar
 Alden-Conger,2027-03-08,2027-03-12,Spring break,District calendar
@@ -142,6 +148,13 @@ Greenbush-Middle River,2027-01-18,2027-01-18,Teacher workday,District calendar
 Greenbush-Middle River,2027-02-15,2027-02-15,No school,District calendar
 Greenbush-Middle River,2027-03-19,2027-03-19,Teacher workday,District calendar
 Greenbush-Middle River,2027-03-26,2027-03-29,Spring break,District calendar
+Greenway,2026-12-21,2027-01-01,Winter break,District calendar
+Greenway,2027-01-15,2027-01-15,Teacher workday,District calendar
+Greenway,2027-01-18,2027-01-18,Martin Luther King Jr. Day,District calendar
+Greenway,2027-02-15,2027-02-15,Presidents' Day,District calendar
+Greenway,2027-03-22,2027-03-22,Teacher workday,District calendar
+Greenway,2027-03-26,2027-03-29,Easter break,District calendar
+Greenway,2027-04-09,2027-04-09,No school,District calendar
 Grygla,2026-12-24,2027-01-01,Winter break,District calendar
 Grygla,2027-01-18,2027-01-18,Teacher workday,District calendar
 Grygla,2027-02-15,2027-02-15,No school,District calendar
@@ -313,6 +326,11 @@ Mountain Iron-Buhl,2027-04-30,2027-04-30,Four-day week,District calendar
 Mountain Iron-Buhl,2027-05-07,2027-05-07,Four-day week,District calendar
 Mountain Iron-Buhl,2027-05-14,2027-05-14,Four-day week,District calendar
 Mountain Iron-Buhl,2027-05-21,2027-05-21,Four-day week,District calendar
+Mountain Lake,2026-12-24,2027-01-01,Winter break,District calendar
+Mountain Lake,2027-01-18,2027-01-18,Teacher workday,District calendar
+Mountain Lake,2027-02-15,2027-02-15,Presidents' Day,District calendar
+Mountain Lake,2027-03-19,2027-03-19,Teacher workday,District calendar
+Mountain Lake,2027-03-26,2027-03-29,Easter break,District calendar
 Nashwauk-Keewatin,2026-12-23,2027-01-01,Winter break,District calendar
 Nashwauk-Keewatin,2027-01-18,2027-01-18,No school,District calendar
 Nashwauk-Keewatin,2027-01-25,2027-01-25,Teacher workday,District calendar
@@ -396,6 +414,11 @@ Randolph,2027-02-26,2027-02-26,Conferences,District calendar
 Randolph,2027-03-12,2027-03-12,Teacher workday,District calendar
 Randolph,2027-03-26,2027-03-29,Spring break,District calendar
 Randolph,2027-05-31,2027-05-31,Memorial Day,District calendar
+Red Lake,2026-12-21,2027-01-03,Winter break,District calendar
+Red Lake,2027-01-18,2027-01-18,Martin Luther King Jr. Day (weather make-up day),District calendar
+Red Lake,2027-02-15,2027-02-15,Presidents' Day; weather make-up day,District calendar
+Red Lake,2027-03-26,2027-03-26,Spring break,District calendar
+Red Lake,2027-03-29,2027-03-29,Spring break; weather make-up day,District calendar
 Red Rock Central,2026-12-23,2027-01-01,Winter break,District calendar
 Red Rock Central,2027-01-18,2027-01-18,Teacher workday,District calendar
 Red Rock Central,2027-02-15,2027-02-15,Presidents' Day,District calendar
@@ -587,6 +610,12 @@ Walker-Hackensack-Akeley,2027-01-18,2027-01-18,Teacher workday,District calendar
 Walker-Hackensack-Akeley,2027-02-15,2027-02-15,Teacher workday,District calendar
 Walker-Hackensack-Akeley,2027-03-26,2027-03-26,No school,District calendar
 Watertown-Mayer,2026-12-23,2027-01-01,Winter break,District calendar
+Waterville-Elysian-Morristown,2026-12-24,2027-01-01,Winter break,District calendar
+Waterville-Elysian-Morristown,2027-01-18,2027-01-18,Martin Luther King Jr. Day,District calendar
+Waterville-Elysian-Morristown,2027-02-12,2027-02-15,No school,District calendar
+Waterville-Elysian-Morristown,2027-03-22,2027-03-29,Spring break,District calendar
+Waterville-Elysian-Morristown,2027-04-23,2027-04-23,No school,District calendar
+Waterville-Elysian-Morristown,2027-05-31,2027-05-31,Memorial Day,District calendar
 Waubun-Ogema-White Earth,2026-12-24,2027-01-01,Winter break,District calendar
 Waubun-Ogema-White Earth,2027-01-18,2027-01-18,Teacher workday,District calendar
 Waubun-Ogema-White Earth,2027-02-15,2027-02-15,No school,District calendar
