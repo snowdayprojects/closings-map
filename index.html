@@ -27,6 +27,7 @@ h1{font-size:20px;line-height:1.2;margin:0 0 6px}
 #legend button[aria-pressed=false]{opacity:.4}
 #legend b{margin-left:auto;font-variant-numeric:tabular-nums}
 .sw{width:16px;height:16px;border-radius:3px;border:1px solid rgba(0,0,0,.25);flex:none}
+#contact{margin:8px 16px 0;font-size:13px;line-height:1.5}#contact button{font:inherit;color:#0b5cad;background:none;border:0;padding:0;text-decoration:underline;cursor:pointer}#contact a{color:#0b5cad}
 #note{margin:10px 16px 0;font-size:13px}
 #q{margin:12px 16px 8px;padding:9px 10px;border:1px solid #9aa8b1;border-radius:6px;font:inherit}
 #list{overflow:auto;flex:1;padding:0 8px 12px;min-height:0}
@@ -71,7 +72,7 @@ h1{font-size:20px;line-height:1.2;margin:0 0 6px}
     <p>Before you roll over and go back to sleep, please check your school district's website.</p>
     <p>And if you do have the day off, get outside and enjoy the magic of a Minnesota snow day!</p>
   </details>
-  <p id="contact" style="margin:8px 16px 0;font-size:13px">See a mistake? Email <a id="mail"></a></p>
+  <p id="contact" aria-live="polite">Questions, corrections or comments? <button type="button">Show email address</button></p>
   <input id="q" type="search" placeholder="Find a district" aria-label="Find a district">
   <div id="list"></div>
 </aside>
@@ -81,10 +82,14 @@ h1{font-size:20px;line-height:1.2;margin:0 0 6px}
   <div id="msg">Loading district boundaries…</div>
 </main>
 <script>
-// Put together here so the address isn't sitting in the page for spam robots to collect.
-const mail = document.getElementById('mail');
-mail.textContent = ['closings', 'snowdayprojects.com'].join('@');
-mail.href = 'mailto:' + mail.textContent + '?subject=' + encodeURIComponent('Closings map');
+// The address appears only after a click, so robots that collect addresses from pages don't find it.
+document.querySelector('#contact button').onclick = e => {
+  const link = document.createElement('a');
+  link.textContent = ['closings', 'snowdayprojects.com'].join(String.fromCharCode(64));
+  link.href = 'mailto:' + link.textContent + '?subject=' + encodeURIComponent('Minnesota School Closings Map');
+  e.target.replaceWith(link);
+  link.focus();
+};
 const KINDS = {closed:'Closed', elearning:'E-learning day', late:'Late start', early:'Early dismissal',
   activities:'Activities canceled', other:'Other notice', planned:'Planned day off', open:'No alert reported'};
 const COLOR = k => getComputedStyle(document.documentElement).getPropertyValue('--' + k).trim();
