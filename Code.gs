@@ -13,13 +13,16 @@ const CONFIG = {
     { name: 'WCCO', kind: 'wcco', url: 'https://assets1.cbsnewsstatic.com/Integrations/SchoolClosings/PRODUCTION/CBS/wcco/WCCOclosings-CBS.xml' }
   ],
   SHARED_CALENDAR: 'https://closings.snowdayprojects.com/calendars.csv',
+  CALENDAR_LINKS: 'https://closings.snowdayprojects.com/calendar-links.csv',
   BOUNDARY_URL: 'https://arcgis.metc.state.mn.us/arcgis/rest/services/LPH/Administrative_GDRS/FeatureServer/1/query',
-  REFRESH_MINUTES: 5 // must be 1, 5, 10, 15 or 30
+  REFRESH_MINUTES: 5, // must be 1, 5, 10, 15 or 30
+  SEASON: ['11-01', '04-30'], // first and last day closings are checked, unless the Season tab says otherwise
+  NO_SCHOOLS: ['Franconia', 'Prinsburg'] // districts that send their students elsewhere
 };
 
 const TABS = {
   OVERRIDES: 'Overrides', DAYS_OFF: 'Days off', CALENDARS: 'Calendars', AUTO: 'Auto days off', SHARED: 'Shared calendar', FINDER: 'Feed finder', ALIASES: 'Aliases', UNMATCHED: 'Unmatched',
-  HISTORY: 'History', DISTRICTS: 'Districts', RECORD: 'Daily record', PASTE: 'Paste list', REPORTS: 'Other reports', CONFLICTS: 'Calendar check', GEO: '_Boundaries', STATE: '_State'
+  HISTORY: 'History', DISTRICTS: 'Districts', RECORD: 'Daily record', PASTE: 'Paste list', REPORTS: 'Other reports', CONFLICTS: 'Calendar check', CHECKS: 'Check record', SEASON: 'Season', GEO: '_Boundaries', STATE: '_State'
 };
 
 const RECORD_HEADERS = ['Date', 'District ID', 'District', 'Status', 'Details', 'Source', 'How it changed', 'Also listed'];
@@ -151,7 +154,7 @@ function getStatus() {
   const alerts = (state.alerts || []).concat(readReports(readRows_(TABS.REPORTS), index));
   const out = JSON.stringify({
     source: state.source, sourceUpdated: state.sourceUpdated, checkedAt: state.checkedAt, error: state.error,
-    sources: state.sources || [], noCalendar: withoutCalendar(off, index),
+    sources: state.sources || [], noCalendar: withoutCalendar(off, index), noSchools: noSchools(index), off: state.off || undefined,
     days: [today, nextSchoolDay(today)].map(d => Object.assign({ date: d },
       applyOverrides(applyDaysOff(noteHeld_(dayView(alerts, d)), off, index, d), over, index, d)))
   });
@@ -195,9 +198,15 @@ function getPastDay(day) {
     }
   });
   const recorded = JSON.parse(readBlob_(TABS.STATE) || '{}').recorded || last;
+  const checks = readRows_(TABS.CHECKS).filter(r => dayKey_(r[0]) === day)[0], full = checks ? String(checks[checks.length - 1]) : '';
+  if (full === 'Off season') {
+    const rest = JSON.stringify({ missing: true, off: true });
+    cachePut_('day ' + day, rest, 600);
+    return rest;
+  }
   // A quiet day inside the recorded range really had nothing. Outside it, nobody was keeping track.
   const out = JSON.stringify(first && day >= first && day <= recorded
-    ? { past: true, source: CONFIG.FEED_NAME, days: [{ date: day, districts: districts, unmatched: [] }] }
+    ? { past: true, gaps: /^(NO|Partly)/.test(full) || undefined, source: CONFIG.FEED_NAME, days: [{ date: day, districts: districts, unmatched: [] }] }
     : { missing: true, first: first });
   cachePut_('day ' + day, out, 600);
   return out;
@@ -223,9 +232,12 @@ function daysOffRows_() {
 }
 
 /** Districts we have no calendar for, so the page can say so instead of leaving people to guess. */
+function noSchools(index) { return CONFIG.NO_SCHOOLS.map(n => findDistrict(n, index)).filter(Boolean); }
+
 function withoutCalendar(rows, index) {
   const have = {};
   rows.forEach(r => String(r[0] || '').split(/[,;\n]/).forEach(n => { const id = n.trim() && findDistrict(n, index); if (id) have[id] = true; }));
+  noSchools(index).forEach(id => { have[id] = true; });
   return Object.keys(index.info).filter(id => !have[id]);
 }
 
@@ -331,6 +343,94 @@ function loadBoundaries() {
   sh.getRange(2, 1, rows.length, 4).setNumberFormat('@').setValues(rows);
 }
 
+/* ---------- Season switch ---------- */
+
+/** Automatic follows the dates. On and Off in the Season tab beat them. */
+function seasonOn(setting, today) {
+  const s = String(setting || '').trim().toLowerCase(), day = today.slice(5);
+  if (s === 'on' || s === 'off') return s === 'on';
+  return day >= CONFIG.SEASON[0] || day <= CONFIG.SEASON[1];
+}
+
+/** Reads the switch in B1 of the Season tab, making the tab the first time. */
+function seasonOn_() {
+  const sh = tab_(TABS.SEASON);
+  if (!sh.getLastRow()) {
+    sh.getRange(1, 1, 7, 2).setValues([
+      ['Check for closings?', 'Automatic'],
+      ['Right now', ''],
+      ['', ''],
+      ['Automatic', 'On from November 1 to April 30, off the rest of the year'],
+      ['On', 'Checks every 5 minutes until you change it back'],
+      ['Off', 'No checks. The map says so and still shows planned days off'],
+      ['', 'A change takes effect within about 5 minutes. This works in the Sheets phone app too.']]);
+    sh.getRange(1, 2, 1, 1).setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(['Automatic', 'On', 'Off'], true).build());
+  }
+  const rows = sh.getRange(1, 2, 2, 1).getValues(), on = seasonOn(rows[0][0], today_());
+  const says = on ? 'ON: checking every ' + CONFIG.REFRESH_MINUTES + ' minutes' : 'OFF: not checking';
+  if (rows[1][0] !== says) sh.getRange(2, 2, 1, 1).setValues([[says]]);
+  return on;
+}
+
+/** The timer's job while checking is off: no stations are read, and the map is told why. */
+function restOffSeason_(old, now) {
+  const today = today_(), yesterday = addDays(today, -1);
+  let recorded = old.recorded || '';
+  // Finish the record up to the last day closings were checked. Days after that are left out of it.
+  if (old.lastOn && recorded < old.lastOn && today > old.lastOn) recorded = recordPastDays_(recorded, buildIndex_(), old.lastOn);
+  if (!old.lastOn || recorded >= old.lastOn) recorded = recorded > yesterday ? recorded : yesterday;
+  writeBlob_(TABS.STATE, JSON.stringify({ off: true, source: CONFIG.FEED_NAME, sources: [], alerts: [], sourceUpdated: '',
+    checkedAt: now.toISOString(), error: '', recorded: recorded, lastOn: old.lastOn || '', checks: saveChecks_(old.checks, [], false, now) }));
+  CacheService.getScriptCache().remove('status');
+}
+
+/* ---------- Check record ---------- */
+
+/**
+ * Counts today's checks, so a day when a station or the script was down never passes for a quiet day.
+ * Returns the running count and a row for each day that has ended since the last run.
+ * minute is the time of day in minutes. sources are this run's results, or [] while checking is off.
+ */
+function countChecks(old, day, minute, sources, on) {
+  const names = CONFIG.SOURCES.map(x => x.name), rows = [];
+  const fresh = (d, from) => ({ day: d, good: 0, from: from, on: false, off: false, bad: names.map(() => 0), last: names.map(() => from), gap: names.map(() => 0) });
+  const row = c => {
+    const gaps = names.map((n, i) => c.on ? Math.max(c.gap[i], c.resting ? 0 : 1440 - c.last[i]) : 0), worst = Math.max(...gaps), best = Math.min(...gaps);
+    const note = !c.on && c.off ? 'Off season' : c.off ? 'Off for part of the day' : best > 60 ? 'NO: closings may be missing'
+      : worst > 60 ? 'Partly: one station was down' : c.from ? 'Yes, from ' + Math.floor(c.from / 60) + ':' + String(c.from % 60).padStart(2, '0') : 'Yes';
+    return [c.day, c.good].concat(...names.map((n, i) => [c.bad[i], gaps[i]]), [note]);
+  };
+  let c = old && old.day ? JSON.parse(JSON.stringify(old)) : fresh(day, minute);
+  if (c.day < day) {
+    rows.push(row(c));
+    const wasOff = c.off && !c.on;
+    for (let d = addDays(c.day, 1), n = 0; d < day && n < 60; d = addDays(d, 1), n++) rows.push(row(Object.assign(fresh(d, 0), wasOff ? { off: true } : { on: true })));
+    c = fresh(day, 0);
+  }
+  if (!on) return { checks: Object.assign(c, { off: true, resting: true }), rows: rows };
+  if (c.resting) { c.last = names.map(() => minute); c.resting = false; }
+  c.on = true;
+  if (sources.some(x => x.ok)) c.good++;
+  names.forEach((n, i) => {
+    if (!sources.some(x => x.name === n && x.ok)) { c.bad[i]++; return; }
+    c.gap[i] = Math.max(c.gap[i], minute - c.last[i]);
+    c.last[i] = minute;
+  });
+  return { checks: c, rows: rows };
+}
+
+function saveChecks_(old, sources, on, now) {
+  const at = stamp_(now), got = countChecks(old, at.slice(0, 10), Number(at.slice(11, 13)) * 60 + Number(at.slice(14, 16)), sources, on);
+  if (!old || got.rows.length) {
+    const heads = ['Date', 'Checks that worked'].concat(...CONFIG.SOURCES.map(x => [x.name + ' failed', x.name + ' longest gap (minutes)']), ['Complete?']);
+    tab_(TABS.CHECKS, heads);
+    const done = {};
+    readRows_(TABS.CHECKS).forEach(r => { done[dayKey_(r[0])] = true; });
+    append_(TABS.CHECKS, got.rows.filter(r => !done[r[0]]));
+  }
+  return got.checks;
+}
+
 /** Runs on the timer. If the feed fails, the last good data stays and the page shows a warning. */
 function refreshClosings() {
   const lock = LockService.getScriptLock();
@@ -341,6 +441,7 @@ function refreshClosings() {
     mark('start');
     const old = JSON.parse(readBlob_(TABS.STATE) || '{}');
     const now = new Date();
+    if (!seasonOn_()) { restOffSeason_(old, now); mark('off season'); return; }
     const index = buildIndex_();
     mark('read sheet');
     const today = today_(), hour = Number(Utilities.formatDate(now, CONFIG.TZ, 'H')), before = old.alerts || [];
@@ -375,6 +476,9 @@ function refreshClosings() {
     const extra = list => JSON.stringify((list || []).filter(a => !a.id).map(a => [a.listed, a.text]));
     if (extra(alerts) !== extra(before)) logUnmatched_(alerts.filter(a => !a.id), now);
     mark('log changes');
+    state.lastOn = today;
+    state.checks = old.checks;
+    try { state.checks = saveChecks_(old.checks, sources, true, now); } catch (e) { console.log('Check record will retry: ' + e.message); }
     state.recorded = old.recorded || '';
     try {
       state.recorded = recordPastDays_(state.recorded, index);
@@ -885,21 +989,35 @@ function calendarPdf(html, base) {
 function downloadCalendarFiles() { showDownloads_('all'); }
 /** Menu: only the calendars in CALENDAR_LINKS, which were found by hand. */
 function downloadListedCalendars() { showDownloads_('listed'); }
-const CALENDAR_LINKS = {
-  'Browns Valley': 'https://resources.finalsite.net/images/v1784037751/brownsvalleyk12mnus/pbkxxxedshu2dvjddinz/2026-27AcademicCalendar692026.pdf',
-  'Chisholm': 'https://drive.google.com/file/d/1vP6ny_Ofwplwcw9YpEBjHf1ViAoQ7ysi/view',
-  'Kelliher': 'https://content.myconnectsuite.com/api/documents/b94554e3590048be93fe38f0e987c521',
-  'Marshall County Central': 'https://drive.google.com/file/d/1DIS9bOV-Qhq8k8xil0Eli7SNr46EL3mC/view',
-  'Menahga': 'https://assets-rst7.rschooltoday.com/rst7files/uploads/sites/266/2026/05/26204916/District-Calendar-2026-27.jpg',
-  'Mesabi East': 'https://www.isd2711.org/uploads/view/68/Calendar_2026-2027.pdf',
-  'Nevis': 'http://www.nevis308.org/district/school_calendars/current_school_calendar',
-  'Pine River-Backus': 'https://drive.google.com/file/d/1OAnGmPY9pjuUsMXxJgkqoLPnoTeX2SN3/view',
-  'Tracy Area': 'https://cmsv2-assets.apptegy.net/uploads/19111/file/6290889/9bf2aed8-27c2-4eb9-8e69-849128ef5958.png',
-  'Verndale': 'https://content.myconnectsuite.com/api/documents/3ec2e740c44d4fc9977b3e80b19ff5a0',
-  'Wadena-Deer Creek': 'https://content.myconnectsuite.com/api/documents/7f332a1895284c9a92dcf707d1386dc2.pdf',
-  'Westbrook-Walnut Grove': 'https://resources.finalsite.net/images/v1787687917/wwgschoolsorg/xl6laeq47p5962e6fatr/WWGSchoolCalendar26-27_1.pdf',
-  'Win-E-Mac': 'https://wemschools.org/calendar/'
-};
+
+/** calendar-links.csv on the website: district, link, status, checked. Only rows marked "wanted" are fetched. */
+function calendarLinks_() {
+  const table = Utilities.parseCsv(UrlFetchApp.fetch(CONFIG.CALENDAR_LINKS).getContentText().replace(/^\uFEFF/, ''));
+  return table.slice(1).filter(r => r[0] && /^https?:\/\//i.test(r[1]) && /^wanted/i.test(r[2])).map(r => [r[0], '', '', 'Listed', r[1]]);
+}
+
+/** The documents on a page that look most like this school year's calendar, best first. */
+function calendarDocs(html, base, year) {
+  html = plainLinks(html).replace(/&amp;/g, '&');
+  const a = String(year).slice(2, 4), b = String(year).slice(-2), // year is like 2026-2027
+     now = new RegExp('(20)?' + a + '\\D{0,4}(20)?' + b), score = {};
+  const old = new RegExp('(20)?' + (a - 1) + '[-_ .–/]{1,3}(20)?' + a + '|(20)?' + b + '[-_ .–/]{1,3}(20)?' + (Number(b) + 1));
+  const find = /(?:https?:)?\/\/[^"'<>\s]+|href=["'][^"']+/gi;
+  let m;
+  while ((m = find.exec(html))) {
+    const raw = m[0].replace(/^href=["']/i, '');
+    if (!/\.(pdf|png|jpe?g)([?#]|$)|drive\.google\.com\/(file|open)|docs\.google\.com\/(document|spreadsheets)|5il\.co\//i.test(raw)) continue;
+    let name = raw;
+    try { name = decodeURIComponent(raw); } catch (e) { /* keep it as it is */ }
+    name = name.replace(/^(https?:)?\/\/[^/]+/i, '');
+    const near = cleanText(html.slice(Math.max(0, m.index - 160), m.index + m[0].length + 160).replace(/(?:https?:)?\/\/[^"'<>\s]+/g, ' '));
+    const points = (/calend/i.test(name) ? 3 : 0) + (now.test(name) ? 3 : 0) + (/calend/i.test(near) ? 2 : 0) + (now.test(near) ? 2 : 0) -
+      (old.test(name) ? 9 : 0) - (/lunch|menu|athlet|sport|preschool|ecfe|testing|handbook|supply|logo|icon/i.test(name) ? 9 : 0);
+    const url = absolute(raw, base);
+    if (points >= 4 && !(score[url] >= points)) score[url] = points;
+  }
+  return Object.keys(score).sort((x, y) => score[y] - score[x]).slice(0, 3);
+}
 
 function showDownloads_(which) {
   const key = Utilities.getUuid();
@@ -919,20 +1037,35 @@ function calendarFiles(key, from) {
   if (!which) throw new Error('Please open this from the menu.');
   const index = buildIndex_(), missing = {};
   withoutCalendar(daysOffRows_(), index).forEach(id => { missing[index.info[id]] = true; });
-  const rows = which === 'listed' ? Object.keys(CALENDAR_LINKS).filter(n => missing[n]).map(n => [n, '', '', 'PDF found', CALENDAR_LINKS[n]])
+  const rows = which === 'listed' ? calendarLinks_()
     : readRows_(TABS.FINDER).filter(r => missing[r[0]] && /^https?:/i.test(r[4]));
   const batch = rows.slice(from, from + 6), blobs = [], byHand = [], started = Date.now();
   const get = u => { Utilities.sleep(300); const res = UrlFetchApp.fetch(u, { muteHttpExceptions: true }); return res.getResponseCode() === 200 ? res : null; };
+  // Saves one document. Returns false if it isn't a PDF or a picture.
+  const save = (name, res) => {
+    const bytes = res ? res.getBlob().getBytes() : [];
+    // The first bytes say what it really is: PDF, JPEG or PNG. Bytes are signed, so 0xFF is -1 and 0x89 is -119.
+    const type = bytes[0] === 37 && bytes[1] === 80 ? 'pdf' : bytes[0] === -1 && bytes[1] === -40 ? 'jpg' : bytes[0] === -119 && bytes[1] === 80 ? 'png' : '';
+    if (type && bytes.length < 6e6) blobs.push(Utilities.newBlob(bytes, { pdf: 'application/pdf', jpg: 'image/jpeg', png: 'image/png' }[type], name + '.' + type));
+    return !!type && bytes.length < 6e6;
+  };
+  const closed = u => /^https?:\/\/5il\.co\//i.test(u); // that site asks scripts to stay out
   batch.forEach(r => {
     const name = r[0].replace(/[^\w .-]/g, ' ');
     try {
-      if (/PDF found/.test(r[3])) {
-        if (/^https?:\/\/5il\.co\//i.test(r[4])) { byHand.push([r[0], r[4]]); return; }
-        const res = get(fileLink(r[4])), bytes = res ? res.getBlob().getBytes() : [];
-        // The first bytes say what it really is: PDF, JPEG or PNG. Bytes are signed, so 0xFF is -1 and 0x89 is -119.
-        const type = bytes[0] === 37 && bytes[1] === 80 ? 'pdf' : bytes[0] === -1 && bytes[1] === -40 ? 'jpg' : bytes[0] === -119 && bytes[1] === 80 ? 'png' : '';
-        if (type && bytes.length < 6e6) blobs.push(Utilities.newBlob(bytes, { pdf: 'application/pdf', jpg: 'image/jpeg', png: 'image/png' }[type], name + '.' + type));
-        else byHand.push([r[0], r[4]]);
+      if (/PDF found|Listed/.test(r[3])) {
+        if (closed(r[4])) { byHand.push([r[0], r[4]]); return; }
+        const res = get(fileLink(r[4]));
+        if (save(name, res)) return;
+        const html = res ? res.getContentText() : '';
+        if (r[3] !== 'Listed' || !/<\w/.test(html)) { byHand.push([r[0], r[4]]); return; }
+        // A web page: get the calendars posted on it. If there are none, save the page itself to look at.
+        let saved = 0;
+        calendarDocs(html, r[4], schoolYear(today_())).forEach(u => {
+          if (closed(u)) { byHand.push([r[0], u]); saved++; return; }
+          try { if (save(name + (saved ? ' ' + (saved + 1) : ''), get(fileLink(u)))) saved++; } catch (e) { console.log(u + ': ' + e.message); }
+        });
+        if (!saved) blobs.push(Utilities.newBlob(html, 'text/html', name + '.html'));
         return;
       }
       const res = get(r[4]), page = res ? res.getContentText() : '';
@@ -943,7 +1076,7 @@ function calendarFiles(key, from) {
         const month = get(r[4].split(/[?#]/)[0] + '?cal_date=' + m + '-01');
         if (month) blobs.push(Utilities.newBlob(month.getContentText(), 'text/html', name + ' ' + m + '.html'));
       });
-    } catch (e) { console.log(r[0] + ': ' + e.message); }
+    } catch (e) { byHand.push([r[0], r[4]]); console.log(r[0] + ': ' + e.message); }
   });
   const next = from + batch.length;
   return { count: blobs.length, next: next < rows.length ? next : 0, byHand: byHand,
@@ -974,7 +1107,8 @@ function feedLinks(html, base) {
 }
 
 /** Reads the calendars that are due, a few at a time, pausing between requests to go easy on the site. */
-function updateCalendars() {
+function updateCalendars(timer) {
+  if (timer && !seasonOn_()) return; // the menu still works in the off season
   const lock = LockService.getScriptLock(), started = Date.now(), now = new Date();
   const rows = readRows_(TABS.CALENDARS), index = buildIndex_(), sh = tab_(TABS.CALENDARS);
   const due = rows.map((r, i) => i).filter(i => {
@@ -1388,8 +1522,8 @@ function repairIds_() {
  * It works from History, not the live list, because the station clears its list during the day.
  * Returns the last day recorded. Missed days are caught up, two weeks at most.
  */
-function recordPastDays_(last, index) {
-  const yesterday = addDays(today_(), -1);
+function recordPastDays_(last, index, until) {
+  const yesterday = until || addDays(today_(), -1);
   if (last >= yesterday) return last;
   const log = readRows_(TABS.HISTORY).filter(r => r[0] instanceof Date).map(r => ({
     at: stamp_(r[0]), ms: r[0].getTime(), id: findDistrict(r[2], index), status: String(r[3]), text: String(r[4]), source: String(r[6] || ''),

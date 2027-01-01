@@ -149,7 +149,7 @@ async function loadStatus() {
   if (!DAY) return getData('/status', '?data=status&t=' + Date.now());
   const d = await getData('/day?day=' + DAY, '?data=day&day=' + DAY);
   if (d.live) { location.replace(location.pathname); return {days:[]}; }
-  if (d.missing) d.note = 'There is no record for this day.' + (d.first ? ' The first one is ' + longDay(d.first) + '.' : '');
+  if (d.missing) d.note = d.off ? 'Closings were not being checked on this day.' : 'There is no record for this day.' + (d.first ? ' The first one is ' + longDay(d.first) + '.' : '');
   return d;
 }
 
@@ -191,7 +191,7 @@ function popup(f) {
   const web = /^https?:\/\//i.test(p.web) ? p.web : p.web ? 'https://' + p.web : '';
   return '<b>' + esc(p.name) + '</b><br>' + (d ? '<strong>' + esc(KINDS[d.status]) + '</strong><br>' + esc(d.text) +
     (d.path ? '<br>Changed during the day: ' + esc(d.path) : '') + '<br><small>' + (d.alert ? esc(d.source || status.source) + ' also lists: ' + esc(d.alert) : d.status === 'planned' ? 'From the days off calendar' : d.manual ? 'Entered by hand' : 'Listed by ' + esc(d.source || status.source) + (d.assumed ? '. No date was given, so this day is assumed.' : '')) + '</small>'
-    : !known() ? 'Closings have not loaded, so this district’s status is unknown.' : DAY ? 'No alert reported that day.' : 'No alert reported. Check with the district to confirm.' + ((status.noCalendar || []).includes(f.id) ? '<br><small>We don’t have this district’s calendar yet, so planned days off may be missing.</small>' : '')) +
+    : !known() ? 'Closings have not loaded, so this district’s status is unknown.' : DAY ? 'No alert reported that day.' : (status.noSchools || []).includes(f.id) ? 'This district doesn’t run its own schools. Its students go to nearby districts.' : status.off ? 'Closings aren’t being checked right now.' : 'No alert reported. Check with the district to confirm.' + ((status.noCalendar || []).includes(f.id) ? '<br><small>We don’t have this district’s calendar yet, so planned days off may be missing.</small>' : '')) +
     (web ? '<br><a target="_blank" rel="noopener" href="' + esc(web) + '">District website</a>' : '');
 }
 const clock = d => d.toLocaleTimeString('en-US', {hour:'numeric', minute:'2-digit', timeZone:'America/Chicago'}) + ' CT';
@@ -239,12 +239,13 @@ function draw() {
     hidden.has(b.dataset.k) ? hidden.delete(b.dataset.k) : hidden.add(b.dataset.k); render(); });
 
   const checked = status.checkedAt ? new Date(status.checkedAt) : null;
-  $('asof').textContent = DAY ? 'As it was on ' + longDay(DAY) : !known() ? (data.error ? 'Closings unavailable' : 'Loading closings…') : ((status.sources || []).map(x => x.name).join(' and ') || status.source || '') + (checked ? ' checked at ' + clock(checked) : '');
+  $('asof').textContent = DAY ? 'As it was on ' + longDay(DAY)  : !known() ? (data.error ? 'Closings unavailable' : 'Loading closings…') : status.off ? 'Off for the season' : ((status.sources || []).map(x => x.name).join(' and ') || status.source || '') + (checked ? ' checked at ' + clock(checked) : '');
   const stale = checked && Date.now() - checked > 45 * 60000;
   const down = (status.sources || []).filter(x => !x.ok && (!x.lastOk || Date.now() - new Date(x.lastOk) > 20 * 60000));
-  const warn = DAY && known() ? '' : !known() ? (data.note ? data.note : data.error ? 'Closings could not be loaded. Reload the page to try again.' : '')
+  const warn = DAY && known() ? (data.gaps ? 'Closings were not checked for part of this day, so some may be missing.' : '') : !known() ? (data.note ? data.note : data.error ? 'Closings could not be loaded. Reload the page to try again.' : '')
     : stale && data.days[0].date < today() ? 'Today’s closings could not be loaded. This is from ' + longDay(data.days[0].date) + '. Check with your district.'
     : status.error || stale ? 'New closings could not be loaded, so this list may be out of date.'
+    : status.off ? 'Closing checks are off for the season. Planned days off are still shown.'
     : !checked ? 'No closings have been loaded yet.'
     : down.length ? down.map(x => x.name + ' has not loaded' + (x.lastOk ? ' since ' + clock(new Date(x.lastOk)) : '') + '. Its last notices are still shown.').join(' ') : '';
   $('warn').textContent = warn; $('warn').style.display = warn ? 'block' : 'none';
