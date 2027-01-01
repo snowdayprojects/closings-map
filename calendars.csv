@@ -36,6 +36,25 @@ Barnum,2027-03-29,2027-03-29,Teacher workday,District calendar
 Barnum,2027-04-02,2027-04-02,Teacher workday,District calendar
 Barnum,2027-05-03,2027-05-03,No school,District calendar
 Barnum,2027-05-31,2027-05-31,Memorial Day,District calendar
+Blackduck,2026-12-23,2027-01-04,Winter break,District calendar
+Blackduck,2027-01-11,2027-01-11,Four-day week,District calendar
+Blackduck,2027-01-18,2027-01-18,Four-day week,District calendar
+Blackduck,2027-01-25,2027-01-25,Teacher workday,District calendar
+Blackduck,2027-02-01,2027-02-01,Four-day week,District calendar
+Blackduck,2027-02-08,2027-02-08,Four-day week,District calendar
+Blackduck,2027-02-15,2027-02-15,Four-day week,District calendar
+Blackduck,2027-02-22,2027-02-22,Conferences,District calendar
+Blackduck,2027-03-01,2027-03-01,Four-day week,District calendar
+Blackduck,2027-03-08,2027-03-08,Four-day week,District calendar
+Blackduck,2027-03-15,2027-03-15,Four-day week,District calendar
+Blackduck,2027-03-26,2027-03-30,Easter break,District calendar
+Blackduck,2027-04-05,2027-04-05,Four-day week,District calendar
+Blackduck,2027-04-12,2027-04-12,Four-day week,District calendar
+Blackduck,2027-04-19,2027-04-19,Four-day week,District calendar
+Blackduck,2027-04-26,2027-04-26,Four-day week,District calendar
+Blackduck,2027-05-03,2027-05-03,Four-day week,District calendar
+Blackduck,2027-05-10,2027-05-10,Four-day week,District calendar
+Blackduck,2027-05-17,2027-05-17,Four-day week,District calendar
 Browns Valley,2026-12-21,2027-01-01,Winter break,District calendar
 Browns Valley,2027-01-04,2027-01-04,Teacher workday,District calendar
 Browns Valley,2027-02-12,2027-02-12,Conference comp day,District calendar
@@ -195,6 +214,11 @@ Kerkhoven-Murdock-Sunburg,2026-12-24,2027-01-01,Winter break,District calendar
 Kerkhoven-Murdock-Sunburg,2027-01-18,2027-01-18,Teacher workday,District calendar
 Kerkhoven-Murdock-Sunburg,2027-02-15,2027-02-15,Presidents' Day,District calendar
 Kerkhoven-Murdock-Sunburg,2027-03-26,2027-03-30,Spring break,District calendar
+Kittson Central,2026-12-21,2027-01-01,Winter break,District calendar
+Kittson Central,2027-01-18,2027-01-18,Martin Luther King Jr. Day,District calendar
+Kittson Central,2027-02-12,2027-02-15,No school,District calendar
+Kittson Central,2027-03-05,2027-03-05,No school,District calendar
+Kittson Central,2027-03-26,2027-03-29,Easter break,District calendar
 Lake Benton,2026-12-23,2027-01-01,Winter break,District calendar
 Lake Benton,2027-02-15,2027-02-15,No school,District calendar
 Lake Benton,2027-03-25,2027-03-29,No school,District calendar
@@ -299,6 +323,11 @@ Mesabi East,2027-03-24,2027-03-24,No school,District calendar
 Mesabi East,2027-03-25,2027-03-25,Conference comp day,District calendar
 Mesabi East,2027-03-26,2027-03-29,No school,District calendar
 Mesabi East,2027-04-30,2027-04-30,Teacher workday,District calendar
+Milroy,2026-12-24,2027-01-01,Winter break,Tracy Area calendar (Milroy joined Tracy Area)
+Milroy,2027-02-12,2027-02-15,No school,Tracy Area calendar (Milroy joined Tracy Area)
+Milroy,2027-03-05,2027-03-05,No school,Tracy Area calendar (Milroy joined Tracy Area)
+Milroy,2027-03-26,2027-03-29,Easter break,Tracy Area calendar (Milroy joined Tracy Area)
+Milroy,2027-04-23,2027-04-23,No school,Tracy Area calendar (Milroy joined Tracy Area)
 Moose Lake,2026-12-23,2027-01-01,Winter break,District calendar
 Moose Lake,2027-01-22,2027-01-22,Teacher workday,District calendar
 Moose Lake,2027-01-25,2027-01-25,Teacher workday,District calendar
@@ -367,6 +396,19 @@ Nevis,2027-03-26,2027-03-26,Good Friday,District calendar
 Nevis,2027-03-29,2027-03-29,Easter Monday,District calendar
 Nevis,2027-04-30,2027-04-30,No school,District calendar
 Nevis,2027-05-03,2027-05-03,No school,District calendar
+Norman County East,2026-12-23,2027-01-01,Winter break,District calendar
+Norman County East,2027-01-18,2027-01-18,Teacher workday,District calendar
+Norman County East,2027-02-15,2027-02-15,No school,District calendar
+Norman County East,2027-03-26,2027-03-29,Easter break,District calendar
+Northland Community,2026-12-21,2027-01-01,Winter break,District calendar
+Northland Community,2027-01-18,2027-01-18,Martin Luther King Jr. Day,District calendar
+Northland Community,2027-02-15,2027-02-15,Presidents' Day (weather make-up day),District calendar
+Northland Community,2027-02-22,2027-02-22,Teacher workday,District calendar
+Northland Community,2027-03-05,2027-03-05,Conferences,District calendar
+Northland Community,2027-03-19,2027-03-19,Teacher workday,District calendar
+Northland Community,2027-03-22,2027-03-26,Spring break,District calendar
+Northland Community,2027-04-19,2027-04-19,Teacher workday,District calendar
+Northland Community,2027-05-31,2027-05-31,Memorial Day,District calendar
 NRHEG,2026-12-23,2027-01-01,Winter break,District calendar
 NRHEG,2027-01-22,2027-01-22,Teacher workday,District calendar
 NRHEG,2027-02-15,2027-02-15,Presidents' Day,District calendar
@@ -475,6 +517,20 @@ Sauk Centre,2027-02-12,2027-02-12,Teacher workday,District calendar
 Sauk Centre,2027-02-15,2027-02-15,No school,District calendar
 Sauk Centre,2027-03-25,2027-03-25,Teacher workday,District calendar
 Sauk Centre,2027-03-26,2027-03-29,No school,District calendar
+Sibley East,2026-12-23,2027-01-01,Winter break,District calendar
+Sibley East,2027-01-18,2027-01-18,Martin Luther King Jr. Day,District calendar
+Sibley East,2027-02-01,2027-02-01,Teacher workday,District calendar
+Sibley East,2027-02-15,2027-02-15,Presidents' Day,District calendar
+Sibley East,2027-03-01,2027-03-01,Teacher workday,District calendar
+Sibley East,2027-03-25,2027-03-29,Spring break,District calendar
+Sibley East,2027-04-23,2027-04-23,No school,District calendar
+Sibley East,2027-04-26,2027-04-26,Teacher workday,District calendar
+Sleepy Eye,2026-12-23,2027-01-03,Winter break,District calendar
+Sleepy Eye,2027-01-04,2027-01-04,Teacher workday,District calendar
+Sleepy Eye,2027-02-15,2027-02-15,Presidents' Day,District calendar
+Sleepy Eye,2027-03-19,2027-03-19,Teacher workday,District calendar
+Sleepy Eye,2027-03-25,2027-03-29,Spring break,District calendar
+Sleepy Eye,2027-04-12,2027-04-12,Teacher workday,District calendar
 Southland,2026-12-23,2027-01-01,Winter break,District calendar
 Southland,2027-01-04,2027-01-04,Teacher workday,District calendar
 Southland,2027-01-18,2027-01-18,Martin Luther King Jr. Day,District calendar
@@ -495,6 +551,12 @@ St. Charles,2027-01-18,2027-01-19,Teacher workday,District calendar
 St. Charles,2027-02-12,2027-02-15,No school,District calendar
 St. Charles,2027-03-25,2027-03-29,Spring break,District calendar
 St. Charles,2027-03-30,2027-03-30,Teacher workday,District calendar
+St. Clair,2026-12-23,2027-01-03,Winter break,District calendar
+St. Clair,2027-01-18,2027-01-18,Teacher workday,District calendar
+St. Clair,2027-02-12,2027-02-15,No school,District calendar
+St. Clair,2027-03-01,2027-03-01,No school,District calendar
+St. Clair,2027-03-24,2027-03-24,Teacher workday,District calendar
+St. Clair,2027-03-25,2027-03-29,Spring break,District calendar
 St. James,2026-12-23,2027-01-01,Winter break,District calendar
 St. James,2027-01-18,2027-01-18,Teacher workday,District calendar
 St. James,2027-02-15,2027-02-15,Presidents' Day,District calendar
@@ -560,6 +622,13 @@ Tri-County,2027-01-25,2027-01-25,Teacher workday,District calendar
 Tri-County,2027-02-15,2027-02-15,Presidents' Day,District calendar
 Tri-County,2027-02-26,2027-02-26,Teacher workday,District calendar
 Tri-County,2027-03-26,2027-03-29,Spring break,District calendar
+Truman,2026-12-23,2027-01-01,Winter break,District calendar
+Truman,2027-01-18,2027-01-18,Teacher workday,District calendar
+Truman,2027-02-15,2027-02-15,Presidents' Day,District calendar
+Truman,2027-03-02,2027-03-02,Teacher workday,District calendar
+Truman,2027-03-03,2027-03-05,Spring break,District calendar
+Truman,2027-03-26,2027-03-29,Easter break,District calendar
+Truman,2027-04-19,2027-04-19,Teacher workday,District calendar
 Ulen-Hitterdal,2026-12-24,2027-01-01,Winter break,District calendar
 Ulen-Hitterdal,2027-01-25,2027-01-25,Teacher workday,District calendar
 Ulen-Hitterdal,2027-02-15,2027-02-15,Presidents' Day,District calendar
@@ -609,6 +678,15 @@ Walker-Hackensack-Akeley,2026-12-24,2027-01-01,Winter break,District calendar
 Walker-Hackensack-Akeley,2027-01-18,2027-01-18,Teacher workday,District calendar
 Walker-Hackensack-Akeley,2027-02-15,2027-02-15,Teacher workday,District calendar
 Walker-Hackensack-Akeley,2027-03-26,2027-03-26,No school,District calendar
+Waseca,2026-12-24,2027-01-01,Winter break,District calendar
+Waseca,2027-01-18,2027-01-18,Martin Luther King Jr. Day,District calendar
+Waseca,2027-02-08,2027-02-08,No school,District calendar
+Waseca,2027-02-15,2027-02-15,Presidents' Day,District calendar
+Waseca,2027-03-08,2027-03-08,No school,District calendar
+Waseca,2027-03-26,2027-03-29,Easter break,District calendar
+Waseca,2027-04-09,2027-04-12,No school,District calendar
+Waseca,2027-05-07,2027-05-07,No school,District calendar
+Waseca,2027-05-31,2027-05-31,Memorial Day,District calendar
 Watertown-Mayer,2026-12-23,2027-01-01,Winter break,District calendar
 Waterville-Elysian-Morristown,2026-12-24,2027-01-01,Winter break,District calendar
 Waterville-Elysian-Morristown,2027-01-18,2027-01-18,Martin Luther King Jr. Day,District calendar
@@ -646,6 +724,10 @@ Windom,2027-02-22,2027-02-22,Teacher workday,District calendar
 Windom,2027-03-24,2027-03-24,Teacher workday,District calendar
 Windom,2027-03-25,2027-03-29,Spring break,District calendar
 Windom,2027-04-30,2027-04-30,Teacher workday,District calendar
+Yellow Medicine East,2026-12-23,2027-01-01,Winter break,District calendar
+Yellow Medicine East,2027-01-18,2027-01-19,No school,District calendar
+Yellow Medicine East,2027-02-12,2027-02-15,No school,District calendar
+Yellow Medicine East,2027-03-25,2027-03-29,Easter break,District calendar
 Zumbrota-Mazeppa,2026-12-23,2027-01-01,Winter break,District calendar
 Zumbrota-Mazeppa,2027-01-18,2027-01-18,Teacher workday,District calendar
 Zumbrota-Mazeppa,2027-02-15,2027-02-15,No school,District calendar
