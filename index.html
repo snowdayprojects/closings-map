@@ -71,6 +71,7 @@ h1{font-size:20px;line-height:1.2;margin:0 0 6px}
     <p>Before you roll over and go back to sleep, please check your school district's website.</p>
     <p>And if you do have the day off, get outside and enjoy the magic of a Minnesota snow day!</p>
   </details>
+  <p id="contact" style="margin:8px 16px 0;font-size:13px">See a mistake? Email <a id="mail"></a></p>
   <input id="q" type="search" placeholder="Find a district" aria-label="Find a district">
   <div id="list"></div>
 </aside>
@@ -80,6 +81,10 @@ h1{font-size:20px;line-height:1.2;margin:0 0 6px}
   <div id="msg">Loading district boundaries…</div>
 </main>
 <script>
+// Put together here so the address isn't sitting in the page for spam robots to collect.
+const mail = document.getElementById('mail');
+mail.textContent = ['closings', 'snowdayprojects.com'].join('@');
+mail.href = 'mailto:' + mail.textContent + '?subject=' + encodeURIComponent('Closings map');
 const KINDS = {closed:'Closed', elearning:'E-learning day', late:'Late start', early:'Early dismissal',
   activities:'Activities canceled', other:'Other notice', planned:'Planned day off', open:'No alert reported'};
 const COLOR = k => getComputedStyle(document.documentElement).getPropertyValue('--' + k).trim();
